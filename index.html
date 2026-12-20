@@ -80,6 +80,14 @@ input:focus,textarea:focus{outline:2px solid var(--ac);border-color:transparent}
 #ttl{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #off{display:none;position:fixed;inset:0;background:#000;z-index:99}
 #off.on{display:block}
+.ck{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding-top:5vh;touch-action:none;transition:transform .25s,opacity .25s;color:#fff}
+.ck b{font-size:88px;font-weight:300;line-height:1;margin-top:14px}
+.ck span{font-size:18px;color:#eee;margin-top:10px}
+.ck .sw{margin-top:auto;padding-bottom:34px;font-size:15px;color:#eee}
+.pn{display:none;flex:1;min-height:0;flex-direction:column}
+#lock.pin .ck{display:none}
+#lock.pin .pn{display:flex;animation:up .25s}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 select{width:100%;margin-top:6px;background:var(--sf);color:var(--tx);border:1px solid #3a3a40;border-radius:14px;padding:13px 14px;font:16px Roboto,system-ui,sans-serif}
 #sq{width:100%;background:var(--sf);color:var(--tx);border:0;border-radius:24px;padding:13px 18px;font:16px Roboto,system-ui,sans-serif;margin:0 0 12px}
 </style></head>
@@ -94,11 +102,12 @@ select{width:100%;margin-top:6px;background:var(--sf);color:var(--tx);border:1px
 
 <section class="scr tr" id="lock">
  <div class="hd"><button class="bk" onclick="go('home')"></button></div>
- <div class="clock" style="display:none"><b id="tm"></b><span id="dt"></span></div>
+ <div class="ck" id="ck"><div id="lk2"></div><b id="tm"></b><span id="dt"></span><div class="sw">Swipe up to unlock</div></div>
+ <div class="pn" id="pn">
  <div class="lk" id="lk"></div>
  <div class="hint">Enter PIN</div>
  <div class="dots" id="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
- <div class="pad" id="pad"></div>
+ <div class="pad" id="pad"></div></div>
 </section>
 
 <section class="scr" id="pick">
@@ -154,7 +163,7 @@ function go(n){
  document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id==n));
  if(n=='home')pin='';
  $('wp').classList.toggle('bl',n=='lock');
- if(n=='lock'){pin='';dots();tick()}
+ if(n=='lock'){pin='';dots();tick();$('lock').classList.remove('pin');$('ck').style.transform='';$('ck').style.opacity=''}
  if(n=='pick'){$('sq').value='';rPick()}
  if(n=='set'){armed=-1;rSet()}
 }
@@ -222,6 +231,12 @@ let wl=null,st=0,lt=0;
 async function sleep(){clearTimeout(idle);st=Date.now();$('off').classList.add('on');try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
 function wake(){if(Date.now()-st<500)return;$('off').classList.remove('on');try{wl&&wl.release()}catch(e){}wl=null;go('lock')}
 $('off').addEventListener('pointerup',wake);
+$('lk2').innerHTML=$('lk').innerHTML;
+let sy=null;const C=$('ck');
+C.addEventListener('pointerdown',e=>{sy=e.clientY;C.style.transition='none';C.setPointerCapture(e.pointerId)});
+C.addEventListener('pointermove',e=>{if(sy==null)return;const d=Math.max(0,sy-e.clientY);C.style.transform='translateY('+(-d)+'px)';C.style.opacity=Math.max(.2,1-d/300)});
+const sEnd=e=>{if(sy==null)return;const d=sy-e.clientY;sy=null;C.style.transition='';C.style.transform='';C.style.opacity='';if(d>90)$('lock').classList.add('pin')};
+C.addEventListener('pointerup',sEnd);C.addEventListener('pointercancel',sEnd);
 ['home','lock'].forEach(id=>$(id).addEventListener('pointerup',e=>{if(e.target.closest('button,#ttl,.k'))return;const t=Date.now();if(t-lt<350){lt=0;sleep()}else lt=t}));
 if(location.hash=='#lock')go('lock');
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='satchel-backup.json';a.click()}
