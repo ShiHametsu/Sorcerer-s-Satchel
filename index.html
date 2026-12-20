@@ -78,6 +78,8 @@ input:focus,textarea:focus{outline:2px solid var(--ac);border-color:transparent}
 .ln.ck .t{text-decoration:line-through;color:var(--mu)}
 .nocb .cb{display:none}
 #ttl{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#off{display:none;position:fixed;inset:0;background:#000;z-index:99}
+#off.on{display:block}
 select{width:100%;margin-top:6px;background:var(--sf);color:var(--tx);border:1px solid #3a3a40;border-radius:14px;padding:13px 14px;font:16px Roboto,system-ui,sans-serif}
 #sq{width:100%;background:var(--sf);color:var(--tx);border:0;border-radius:24px;padding:13px 18px;font:16px Roboto,system-ui,sans-serif;margin:0 0 12px}
 </style></head>
@@ -130,6 +132,7 @@ select{width:100%;margin-top:6px;background:var(--sf);color:var(--tx);border:1px
  </div>
 </section>
 </div>
+<div id="off"></div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -214,7 +217,12 @@ T.addEventListener('pointerdown',()=>{lp=setTimeout(()=>go('set'),700)});
 ['pointerup','pointerleave','pointercancel'].forEach(e=>T.addEventListener(e,()=>clearTimeout(lp)));
 T.oncontextmenu=e=>e.preventDefault();
 document.addEventListener('pointerdown',()=>{clearTimeout(idle);idle=setTimeout(()=>{if(['pick','note'].includes(scr()))go('lock')},90000)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&['pick','note'].includes(scr()))go('lock')});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;$('off').classList.remove('on');wl=null;if(['home','pick','note','lock'].includes(scr()))go('lock')});
+let wl=null,st=0,lt=0;
+async function sleep(){clearTimeout(idle);st=Date.now();$('off').classList.add('on');try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
+function wake(){if(Date.now()-st<500)return;$('off').classList.remove('on');try{wl&&wl.release()}catch(e){}wl=null;go('lock')}
+$('off').addEventListener('pointerup',wake);
+['home','lock'].forEach(id=>$(id).addEventListener('pointerup',e=>{if(e.target.closest('button,#ttl,.k'))return;const t=Date.now();if(t-lt<350){lt=0;sleep()}else lt=t}));
 if(location.hash=='#lock')go('lock');
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='satchel-backup.json';a.click()}
 function imp(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const D=JSON.parse(r.result);if(!D.lists)return;S=D;if(!S.dummies)S.dummies=[];save();wp();rSet()}catch(e){}};r.readAsText(f)}
