@@ -138,7 +138,7 @@ let S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!S.lists)S={lists:[{id:1,name:'Sample list',items:['Apples','Bread','Cheese','Dates','Eggs','Flour','Grapes','Honey','Ice cream','Jam','Kale','Lemons','Milk','Noodles','Oranges','Pasta','Quinoa','Rice','Sugar','Tea']}],f1:'',f2:'',mode:'replace',wp:0,wpImg:''};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
-S.lists.forEach(l=>{if(l.f1==null)l.f1=S.f1||'';if(l.f2==null)l.f2=S.f2||''});
+S.lists.forEach(l=>{if(l.f1==null)l.f1=S.f1||'';if(l.f2==null)l.f2=S.f2||'';if(!l.ts)l.ts=oldTs()});save();
 let pin='',cur=0,editI=-1,armed=-1;
 
 function wp(){$('wp').style.background=S.wpImg?'center/cover url("'+S.wpImg+'")':G[S.wp||0]}
@@ -183,13 +183,14 @@ function build(l,p){
 }
 
 /* picker + note */
-function stamp(){return new Date().toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}
+function oldTs(){const d=new Date();d.setDate(d.getDate()-(95+Math.floor(Math.random()*31)));d.setHours(8+Math.floor(Math.random()*12),Math.floor(Math.random()*60));return d.getTime()}
+function stamp(l){return new Date(l.ts).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}
 function rPick(){
- $('pg').innerHTML=S.lists.length?S.lists.map((l,i)=>`<button class="card" onclick="openN(${i})"><b>${esc(l.name)}</b>${l.items.slice(0,3).map(x=>`<p>${esc(x)}</p>`).join('')}<small>${stamp()}</small></button>`).join(''):'<p style="color:var(--mu)">No lists yet. Add one in Settings.</p>';
+ $('pg').innerHTML=S.lists.length?S.lists.map((l,i)=>`<button class="card" onclick="openN(${i})"><b>${esc(l.name)}</b>${l.items.slice(0,3).map(x=>`<p>${esc(x)}</p>`).join('')}<small>${stamp(l)}</small></button>`).join(''):'<p style="color:var(--mu)">No lists yet. Add one in Settings.</p>';
 }
 function openN(i){
  cur=i;const l=S.lists[i];
- $('nt').textContent=l.name;$('nd').textContent=stamp();
+ $('nt').textContent=l.name;$('nd').textContent=stamp(l);
  $('nb').innerHTML=build(l,pin).map((t,j)=>`<div class="ln" onclick="this.classList.toggle('ck')"><i>${j+1}.</i><span class="cb"></span><span class="t">${esc(t)}</span></div>`).join('');
  go('note');
 }
@@ -220,7 +221,7 @@ function lines(){return $('ei').value.split('\n').map(s=>s.trim()).filter(Boolea
 function cnt(){const n=lines().length;$('ec').textContent=n+' / 100'+(n>100?' (extra items will be dropped)':'')}
 function fillN(){$('ei').value=Array.from({length:100},(_,i)=>i+1).join('\n');cnt()}
 function saveL(){
- const l={id:Date.now(),name:$('en').value.trim()||'Untitled',items:lines().slice(0,100),f1:$('ef1').value.trim(),f2:$('ef2').value.trim()};
+ const l={id:Date.now(),name:$('en').value.trim()||'Untitled',items:lines().slice(0,100),f1:$('ef1').value.trim(),f2:$('ef2').value.trim(),ts:editI<0?oldTs():S.lists[editI].ts};
  if(editI<0)S.lists.push(l);else{l.id=S.lists[editI].id;S.lists[editI]=l}
  save();go('set');
 }
