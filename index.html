@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Force Bag</title>
+<html lang="en"><head><meta charset="utf-8"><title>Sorcerer’s Satchel</title>
 <meta name="claude:search" content="A personal Android-style app with a home screen, a PIN lockscreen, and a dark Samsung Notes-style list view. Typing a 4-digit PIN places two preset items at chosen positions in a saved list. Includes a settings area for lists, items and wallpaper. Similar to a digital magician force bag or pocket notes tool.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
@@ -83,7 +83,7 @@ input:focus,textarea:focus{outline:2px solid var(--ac);border-color:transparent}
 <div id="app">
 
 <section class="scr on tr" id="home">
- <div class="mid"><h1>Force Bag</h1>
+ <div class="mid"><h1>Sorcerer’s Satchel</h1>
   <button class="big" onclick="go('lock')">Perform</button>
   <button class="big alt" onclick="go('set')">Settings</button></div>
 </section>
@@ -117,8 +117,8 @@ input:focus,textarea:focus{outline:2px solid var(--ac);border-color:transparent}
  <div class="hd"><button class="bk" onclick="go('set')"></button>Edit list</div>
  <div class="body">
   <label>List name<input type="text" id="en"></label>
-  <label>Force item 1 (first two digits of PIN)<input type="text" id="ef1"></label>
-  <label>Force item 2 (last two digits of PIN)<input type="text" id="ef2"></label>
+  <div id="ff"><label>Force item 1 (first two digits of PIN)<input type="text" id="ef1"></label>
+  <label>Force item 2 (last two digits of PIN)<input type="text" id="ef2"></label></div>
   <label>Items, one per line (max 100)<textarea id="ei" oninput="cnt()"></textarea></label>
   <div class="cnt" id="ec"></div>
   <button class="tb" onclick="fillN()">Fill 1 to 100</button>
@@ -138,7 +138,7 @@ let S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!S.lists)S={lists:[{id:1,name:'Sample list',items:['Apples','Bread','Cheese','Dates','Eggs','Flour','Grapes','Honey','Ice cream','Jam','Kale','Lemons','Milk','Noodles','Oranges','Pasta','Quinoa','Rice','Sugar','Tea']}],f1:'',f2:'',mode:'replace',wp:0,wpImg:''};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
-S.lists.forEach(l=>{if(l.f1==null)l.f1=S.f1||'';if(l.f2==null)l.f2=S.f2||'';if(!l.ts)l.ts=oldTs()});save();
+S.lists.forEach(l=>{if(l.f1==null)l.f1=S.f1||'';if(l.f2==null)l.f2=S.f2||'';if(!l.ts)l.ts=oldTs()});if(!S.dummies)S.dummies=[];S.dummies.forEach(l=>{if(!l.ts)l.ts=oldTs()});save();
 let pin='',cur=0,editI=-1,armed=-1;
 
 function wp(){$('wp').style.background=S.wpImg?'center/cover url("'+S.wpImg+'")':G[S.wp||0]}
@@ -183,15 +183,16 @@ function build(l,p){
 }
 
 /* picker + note */
+const allL=()=>S.lists.concat(S.dummies);
 function oldTs(){const d=new Date();d.setDate(d.getDate()-(95+Math.floor(Math.random()*31)));d.setHours(8+Math.floor(Math.random()*12),Math.floor(Math.random()*60));return d.getTime()}
 function stamp(l){return new Date(l.ts).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}
 function rPick(){
- $('pg').innerHTML=S.lists.length?S.lists.map((l,i)=>`<button class="card" onclick="openN(${i})"><b>${esc(l.name)}</b>${l.items.slice(0,3).map(x=>`<p>${esc(x)}</p>`).join('')}<small>${stamp(l)}</small></button>`).join(''):'<p style="color:var(--mu)">No lists yet. Add one in Settings.</p>';
+ $('pg').innerHTML=allL().length?allL().map((l,i)=>`<button class="card" onclick="openN(${i})"><b>${esc(l.name)}</b>${l.items.slice(0,3).map(x=>`<p>${esc(x)}</p>`).join('')}<small>${stamp(l)}</small></button>`).join(''):'<p style="color:var(--mu)">No lists yet. Add one in Settings.</p>';
 }
 function openN(i){
- cur=i;const l=S.lists[i];
+ cur=i;const l=allL()[i];
  $('nt').textContent=l.name;$('nd').textContent=stamp(l);
- $('nb').innerHTML=build(l,pin).map((t,j)=>`<div class="ln" onclick="this.classList.toggle('ck')"><i>${j+1}.</i><span class="cb"></span><span class="t">${esc(t)}</span></div>`).join('');
+ $('nb').innerHTML=(i<S.lists.length?build(l,pin):l.items).map((t,j)=>`<div class="ln" onclick="this.classList.toggle('ck')"><i>${j+1}.</i><span class="cb"></span><span class="t">${esc(t)}</span></div>`).join('');
  go('note');
 }
 
@@ -204,7 +205,7 @@ function togCb(){const o=$('nbody').classList.toggle('nocb');$('cbt').classList.
 /* settings */
 function rSet(){
  $('sb').innerHTML=`<h3>Lists</h3>`+S.lists.map((l,i)=>`<div class="row"><div class="g"><b>${esc(l.name)}</b><small>${l.items.length} items</small></div><button class="tb" onclick="edit(${i})">Edit</button><button class="tb d" onclick="del(${i})">${armed==i?'Confirm?':'Delete'}</button></div>`).join('')
- +`<button class="tb pr" onclick="edit(-1)">+ New list</button>
+ +`<button class="tb pr" onclick="edit(-1)">+ New list</button><h3>Dummy lists</h3>`+S.dummies.map((l,i)=>`<div class="row"><div class="g"><b>${esc(l.name)}</b><small>${l.items.length} items</small></div><button class="tb" onclick="edit(${i},1)">Edit</button><button class="tb d" onclick="del(${i},1)">${armed=='d'+i?'Confirm?':'Delete'}</button></div>`).join('')+`<button class="tb pr" onclick="edit(-1,1)">+ New dummy list</button>
  <h3>Placement</h3>
  <div class="chips"><button class="chip ${S.mode!='shift'?'s':''}" onclick="mode('replace')">Replace item</button><button class="chip ${S.mode=='shift'?'s':''}" onclick="mode('shift')">Insert and shift</button></div>
  <h3>Wallpaper</h3>
@@ -212,17 +213,19 @@ function rSet(){
  <label class="tb" style="display:inline-block;margin:0">Choose photo<input type="file" accept="image/*" hidden onchange="upl(this)"></label>`;
 }
 function mode(m){S.mode=m;save();rSet()}
-function del(i){if(armed!=i){armed=i;rSet();return}S.lists.splice(i,1);armed=-1;save();rSet()}
-function edit(i){
- editI=i;const l=i<0?{name:'',items:[],f1:'',f2:''}:S.lists[i];
+function del(i,k){const key=k?'d'+i:i,A=k?S.dummies:S.lists;if(armed!==key){armed=key;rSet();return}A.splice(i,1);armed=-1;save();rSet()}
+let editK=0;
+function edit(i,k){
+ editI=i;editK=k||0;const l=i<0?{name:'',items:[],f1:'',f2:''}:(editK?S.dummies:S.lists)[i];$('ff').style.display=editK?'none':'';
  $('en').value=l.name;$('ef1').value=l.f1||'';$('ef2').value=l.f2||'';$('ei').value=l.items.join('\n');cnt();go('edit');
 }
 function lines(){return $('ei').value.split('\n').map(s=>s.trim()).filter(Boolean)}
 function cnt(){const n=lines().length;$('ec').textContent=n+' / 100'+(n>100?' (extra items will be dropped)':'')}
 function fillN(){$('ei').value=Array.from({length:100},(_,i)=>i+1).join('\n');cnt()}
 function saveL(){
- const l={id:Date.now(),name:$('en').value.trim()||'Untitled',items:lines().slice(0,100),f1:$('ef1').value.trim(),f2:$('ef2').value.trim(),ts:editI<0?oldTs():S.lists[editI].ts};
- if(editI<0)S.lists.push(l);else{l.id=S.lists[editI].id;S.lists[editI]=l}
+ const A=editK?S.dummies:S.lists;
+ const l={id:Date.now(),name:$('en').value.trim()||'Untitled',items:lines().slice(0,100),f1:$('ef1').value.trim(),f2:$('ef2').value.trim(),ts:editI<0?oldTs():A[editI].ts};
+ if(editI<0)A.push(l);else{l.id=A[editI].id;A[editI]=l}
  save();go('set');
 }
 function upl(inp){
