@@ -39,6 +39,7 @@ h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ac);
 .k{width:76px;height:76px;justify-self:center;display:grid;place-items:center;border-radius:50%;border:0;background:none;color:#fff;font-size:34px;font-weight:300}
 .k:active{background:rgba(255,255,255,.22)}
 .k.n{background:none;font-size:15px}
+#lock{touch-action:none}
 /* picker */
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .card{background:var(--sf);border-radius:18px;padding:14px;min-height:130px;text-align:left;color:var(--tx);border:0;font:inherit}
@@ -80,14 +81,6 @@ input:focus,textarea:focus{outline:2px solid var(--ac);border-color:transparent}
 #ttl{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #off{display:none;position:fixed;inset:0;background:#000;z-index:99}
 #off.on{display:block}
-.ck{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding-top:5vh;touch-action:none;transition:transform .25s,opacity .25s;color:#fff}
-.ck b{font-size:88px;font-weight:300;line-height:1;margin-top:14px}
-.ck span{font-size:18px;color:#eee;margin-top:10px}
-.ck .sw{margin-top:auto;padding-bottom:34px;font-size:15px;color:#eee}
-.pn{display:none;flex:1;min-height:0;flex-direction:column}
-#lock.pin .ck{display:none}
-#lock.pin .pn{display:flex;animation:up .25s}
-@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 select{width:100%;margin-top:6px;background:var(--sf);color:var(--tx);border:1px solid #3a3a40;border-radius:14px;padding:13px 14px;font:16px Roboto,system-ui,sans-serif}
 #sq{width:100%;background:var(--sf);color:var(--tx);border:0;border-radius:24px;padding:13px 18px;font:16px Roboto,system-ui,sans-serif;margin:0 0 12px}
 </style></head>
@@ -101,17 +94,20 @@ select{width:100%;margin-top:6px;background:var(--sf);color:var(--tx);border:1px
 </section>
 
 <section class="scr tr" id="lock">
- <div class="hd"><button class="bk" onclick="go('home')"></button></div>
- <div class="ck" id="ck"><div id="lk2"></div><b id="tm"></b><span id="dt"></span><div class="sw">Swipe up to unlock</div></div>
- <div class="pn" id="pn">
- <div class="lk" id="lk"></div>
+ <div class="clock"><b id="tm"></b><span id="dt"></span></div>
+ <div style="margin-top:auto;padding-bottom:34px"><div class="lk" style="margin-top:0"></div><div class="hint">Swipe up to unlock</div></div>
+</section>
+
+<section class="scr tr" id="pin">
+ <div class="hd"><button class="bk" onclick="go('lock')"></button></div>
+ <div class="lk" style="margin-top:2vh"></div>
  <div class="hint">Enter PIN</div>
- <div class="dots" id="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
- <div class="pad" id="pad"></div></div>
+ <div class="dots" id="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+ <div class="pad" id="pad"></div>
 </section>
 
 <section class="scr" id="pick">
- <div class="hd"><button class="bk" onclick="go('home')"></button>Notes</div>
+ <div class="hd" style="padding-left:20px">Notes</div>
  <div class="body"><input id="sq" type="search" placeholder="Search notes" oninput="rPick()"><div class="grid" id="pg"></div></div>
 </section>
 
@@ -130,8 +126,8 @@ select{width:100%;margin-top:6px;background:var(--sf);color:var(--tx);border:1px
  <div class="hd"><button class="bk" onclick="go('set')"></button>Edit list</div>
  <div class="body">
   <label>List name<input type="text" id="en"></label>
-  <div id="ff"><label>Force item 1 (first two digits of PIN)<input type="text" id="ef1"></label>
-  <label>Force item 2 (last two digits of PIN)<input type="text" id="ef2"></label>
+  <div id="ff"><label>Force item 1 (PIN digits 1-2)<input type="text" id="ef1"></label>
+  <label>Force item 2 (PIN digits 5-6)<input type="text" id="ef2"></label>
   <label>Placement for this list<select id="em"><option value="">Use default</option><option value="replace">Replace item</option><option value="shift">Insert and shift</option></select></label></div>
   <label>Items, one per line (max 100)<textarea id="ei" oninput="cnt()"></textarea></label>
   <div class="cnt" id="ec"></div>
@@ -162,8 +158,9 @@ wp();
 function go(n){
  document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id==n));
  if(n=='home')pin='';
- $('wp').classList.toggle('bl',n=='lock');
- if(n=='lock'){pin='';dots();tick();$('lock').classList.remove('pin');$('ck').style.transform='';$('ck').style.opacity=''}
+ $('wp').classList.toggle('bl',n=='pin');
+ if(n=='lock'){pin='';tick()}
+ if(n=='pin'){pin='';dots()}
  if(n=='pick'){$('sq').value='';rPick()}
  if(n=='set'){armed=-1;rSet()}
 }
@@ -173,21 +170,21 @@ setInterval(tick,10000);
 /* keypad */
 const ltr={2:'ABC',3:'DEF',4:'GHI',5:'JKL',6:'MNO',7:'PQRS',8:'TUV',9:'WXYZ'};
 $('pad').innerHTML=[1,2,3,4,5,6,7,8,9,'',0,'<'].map(k=>k===''?'<span></span>':`<button class="k" data-k="${k}">${k==='<'?'<svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z"/></svg>':k}</button>`).join('');
-$('lk').innerHTML='<svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>';
+document.querySelectorAll('.lk').forEach(e=>e.innerHTML='<svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>');
 $('pad').onclick=e=>{const b=e.target.closest('.k');if(b)key(b.dataset.k)};
 function dots(){[...$('dots').children].forEach((d,i)=>d.classList.toggle('f',i<pin.length))}
 function key(k){
  try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}
- if(k=='<')pin=pin.slice(0,-1);else if(pin.length<4)pin+=k;
+ if(k=='<')pin=pin.slice(0,-1);else if(pin.length<6)pin+=k;
  dots();
- if(pin.length==4)setTimeout(()=>go('pick'),180);
+ if(pin.length==6)setTimeout(()=>go('pick'),180);
 }
 
-/* force logic: first two digits = item 1 position, last two = item 2 position, 00 = skip */
+/* force logic (6-digit PIN): digits 1-2 = item 1 position, digits 5-6 = item 2 position, digits 3-4 = dummy, 00 = skip */
 function build(l,p){
  const a=l.items.slice();
  const jobs=[];
- const p1=+p.slice(0,2),p2=+p.slice(2),f1=(l.f1||'').trim(),f2=(l.f2||'').trim();
+ const p1=+p.slice(0,2),p2=+p.slice(4,6),f1=(l.f1||'').trim(),f2=(l.f2||'').trim();
  if(p1&&f1)jobs.push([p1,f1]);
  if(p2&&f2)jobs.push([p2,f2]);
  if(jobs.length==2&&jobs[0][0]==jobs[1][0])jobs[1][0]+=jobs[1][0]<100?1:-1;
@@ -225,19 +222,21 @@ let lp,idle;const T=$('ttl');
 T.addEventListener('pointerdown',()=>{lp=setTimeout(()=>go('set'),700)});
 ['pointerup','pointerleave','pointercancel'].forEach(e=>T.addEventListener(e,()=>clearTimeout(lp)));
 T.oncontextmenu=e=>e.preventDefault();
-document.addEventListener('pointerdown',()=>{clearTimeout(idle);idle=setTimeout(()=>{if(['pick','note'].includes(scr()))go('lock')},90000)});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;$('off').classList.remove('on');wl=null;if(['home','pick','note','lock'].includes(scr()))go('lock')});
+let sx=0,sy=0,multi=0,tf=null;
+document.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;clearTimeout(idle);idle=setTimeout(()=>{if(['pick','note'].includes(scr()))go('lock')},90000)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;$('off').classList.remove('on');wl=null;if(['home','pick','note','lock','pin'].includes(scr()))go('lock')});
 let wl=null,st=0,lt=0;
 async function sleep(){clearTimeout(idle);st=Date.now();$('off').classList.add('on');try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
 function wake(){if(Date.now()-st<500)return;$('off').classList.remove('on');try{wl&&wl.release()}catch(e){}wl=null;go('lock')}
 $('off').addEventListener('pointerup',wake);
-$('lk2').innerHTML=$('lk').innerHTML;
-let sy=null;const C=$('ck');
-C.addEventListener('pointerdown',e=>{sy=e.clientY;C.style.transition='none';C.setPointerCapture(e.pointerId)});
-C.addEventListener('pointermove',e=>{if(sy==null)return;const d=Math.max(0,sy-e.clientY);C.style.transform='translateY('+(-d)+'px)';C.style.opacity=Math.max(.2,1-d/300)});
-const sEnd=e=>{if(sy==null)return;const d=sy-e.clientY;sy=null;C.style.transition='';C.style.transform='';C.style.opacity='';if(d>90)$('lock').classList.add('pin')};
-C.addEventListener('pointerup',sEnd);C.addEventListener('pointercancel',sEnd);
-['home','lock'].forEach(id=>$(id).addEventListener('pointerup',e=>{if(e.target.closest('button,#ttl,.k'))return;const t=Date.now();if(t-lt<350){lt=0;sleep()}else lt=t}));
+/* swipe up on the locked screen opens the PIN screen */
+$('lock').addEventListener('pointerup',e=>{if(Date.now()-multi>600&&sy-e.clientY>60&&Math.abs(e.clientX-sx)<120){lt=0;go('pin')}});
+/* three-finger swipe down is the only way out */
+const avgY=t=>[...t].reduce((a,x)=>a+x.clientY,0)/t.length;
+document.addEventListener('touchstart',e=>{if(e.touches.length>=2)multi=Date.now();if(e.touches.length>=3&&!tf)tf={y:avgY(e.touches),d:0}},{passive:true});
+document.addEventListener('touchmove',e=>{if(e.touches.length>=2)multi=Date.now();if(!tf||tf.d||e.touches.length<3)return;if(avgY(e.touches)-tf.y>90){tf.d=1;if(['lock','pin','pick','note'].includes(scr()))go('home')}},{passive:true});
+['touchend','touchcancel'].forEach(n=>document.addEventListener(n,e=>{if(e.touches.length===0){tf=null;multi=Date.now()}},{passive:true}));
+['home','lock','pin'].forEach(id=>$(id).addEventListener('pointerup',e=>{if(Date.now()-multi<600)return;if(e.target.closest('button,#ttl,.k'))return;if(Math.hypot(e.clientX-sx,e.clientY-sy)>20){lt=0;return}const t=Date.now();if(t-lt<350){lt=0;sleep()}else lt=t}));
 if(location.hash=='#lock')go('lock');
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='satchel-backup.json';a.click()}
 function imp(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const D=JSON.parse(r.result);if(!D.lists)return;S=D;if(!S.dummies)S.dummies=[];save();wp();rSet()}catch(e){}};r.readAsText(f)}
